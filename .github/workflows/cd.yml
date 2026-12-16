@@ -15,20 +15,81 @@ jobs:
     permissions:
       contents: read
 
-  build-and-publish:
+  build-artifacts:
     needs:
       - check-release-tag
-    name: Build & Publish
+    name: Build Release Artifacts
     uses: $/.github/workflows/build-and-publish.yml
     permissions:
+      contents: read
+
+  publish-to-pypi:
+    needs:
+      - check-release-tag
+      - build-artifacts
+    name: Publish to PyPI
+    runs-on: "ubuntu-26.04"
+    environment:
+      name: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Download Distributions
+        id: download-distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: release-distributions
+          path: dist
+
+      - name: Publish to PyPI
+        id: publish-to-pypi
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release-v1.14
+
+  create-github-release:
+    needs:
+      - check-release-tag
+      - build-artifacts
+      - publish-to-pypi
+    name: Create GitHub Release
+    runs-on: "ubuntu-26.04"
+    permissions:
       contents: write
-    secrets:
-      PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+    steps:
+      - name: Check out Repository
+        id: check-out-repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download Distributions
+        id: download-distributions
+        uses: actions/download-artifact@v8
+        with:
+          name: release-distributions
+          path: dist
+
+      - name: Download SBOM
+        id: download-sbom
+        uses: actions/download-artifact@v8
+        with:
+          name: release-sbom
+          path: sbom
+
+      - name: Publish Release to GitHub
+        id: publish-release-to-github
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create ${GITHUB_REF_NAME}
+          --title ${GITHUB_REF_NAME}
+          --notes-file ./doc/changes/changes_${GITHUB_REF_NAME}.md
+          dist/*
+          sbom/*
 
 
   publish-docs:
     needs:
-      - build-and-publish
+      - create-github-release
     name: Publish Documentation
     uses: $/.github/workflows/gh-pages.yml
     permissions:

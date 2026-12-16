@@ -1,6 +1,7 @@
 # Changes
 
 * [unreleased](unreleased.md)
+* [7.2.1](changes_7.2.1.md)
 * [7.2.0](changes_7.2.0.md)
 * [7.1.4](changes_7.1.4.md)
 * [7.1.3](changes_7.1.3.md)
@@ -74,6 +75,7 @@
 hidden:
 ---
 unreleased
+changes_7.2.1
 changes_7.2.0
 changes_7.1.4
 changes_7.1.3

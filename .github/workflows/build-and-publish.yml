@@ -1,18 +1,15 @@
 # Generated and maintained by the exasol-toolbox.
-name: Build & Publish
+name: Build Release Artifacts
 
 on:
   workflow_call:
-    secrets:
-      PYPI_TOKEN:
-        required: true
 
 jobs:
-  build-and-publish:
-    name: Build & Publish
+  build-artifacts:
+    name: Build Release Artifacts
     runs-on: "ubuntu-26.04"
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Check out Repository
         id: check-out-repository
@@ -22,13 +19,13 @@ jobs:
 
       - name: Set up Python & Poetry Environment
         id: set-up-python-and-poetry-environment
-        uses: exasol/python-toolbox/.github/actions/python-environment@v12
+        uses: exasol/python-toolbox/.github/actions/python-environment@v14
         with:
           python-version: "3.11"
           poetry-version: "2.3.0"
 
-      - name: Build Artifacts
-        id: build-artifacts
+      - name: Build Distributions
+        id: build-distributions
         run: poetry build
 
       - name: Generate SBOM
@@ -37,21 +34,18 @@ jobs:
           SBOM_NAME="$(poetry run -- nox -s dependency:sbom)"
           echo "SBOM_NAME=$SBOM_NAME" >> "$GITHUB_OUTPUT"
 
-      - name: Publish Release to PyPi
-        id: publish-release-to-pypi
-        env:
-          POETRY_HTTP_BASIC_PYPI_USERNAME: "__token__"
-          POETRY_HTTP_BASIC_PYPI_PASSWORD: "${{ secrets.PYPI_TOKEN }}"
-        run: poetry publish # zizmor: ignore[use-trusted-publishing] - Trusted Publishing is not usable from this reusable workflow yet; see https://github.com/exasol/python-toolbox/issues/871
+      - name: Upload Distributions
+        id: upload-distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-distributions
+          path: dist/*
+          if-no-files-found: error
 
-      - name: Publish Release to GitHub
-        id: publish-release-to-github
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SBOM_NAME: ${{ steps.generate-sbom.outputs.SBOM_NAME }}
-        run: >-
-          gh release create ${GITHUB_REF_NAME}
-          --title ${GITHUB_REF_NAME}
-          --notes-file ./doc/changes/changes_${GITHUB_REF_NAME}.md
-          dist/*
-          "$SBOM_NAME"
+      - name: Upload SBOM
+        id: upload-sbom
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-sbom
+          path: ${{ steps.generate-sbom.outputs.SBOM_NAME }}
+          if-no-files-found: error

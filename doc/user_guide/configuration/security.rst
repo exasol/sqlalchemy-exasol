@@ -117,13 +117,16 @@ should work --- assuming correct credentials.
 Fingerprint Verification
 ------------------------
 
-Similar to the JDBC / ODBC drivers, SQLAlchemy-Exasol supports *fingerprint verification*.
-For more information, see `fingerprint <https://docs.exasol.com/db/latest/connect_exasol/drivers/odbc/using_odbc.htm?Highlight=prepared%20statement#fingerprint>`__ in Exasol's documentation for ODBC drivers.
+Similar to the JDBC / ODBC drivers, SQLAlchemy-Exasol supports *fingerprint
+verification*.  For more information, see `fingerprint <odbc_fingerprint_>`_
+in Exasol's documentation for ODBC drivers.
+
+.. _odbc_fingerprint:
+   https://docs.exasol.com/db/latest/connect_exasol/drivers/odbc.htm#fingerprint
 
 .. literalinclude:: ../../../examples/configuration/security/1_with_fingerprint.py
    :language: python3
    :caption: examples/configuration/security/1_with_fingerprint.py
-
 
 Additionally, you can **disable the certificate check completely** by setting
 `"nocertcheck"` (case-insensitive) as the fingerprint value.  However, this should

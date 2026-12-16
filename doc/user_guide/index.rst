@@ -66,7 +66,7 @@ Known Limitations
 * Insert
 
   - SQLAlchemy is slower than other drivers at performing multiple entry inserts.
-    It is recommended to use `PyExasol <https://exasol.github.io/pyexasol/master/user_guide/exploring_features/import_and_export/index.html>`__
+    It is recommended to use `PyExasol <https://exasol.github.io/pyexasol/master/user_guide/features/import_and_export/index.html>`__
     or the `native Exasol IMPORT statement <https://docs.exasol.com/db/latest/sql/import.htm>`__
     instead.
   - Inserting multiple empty rows via prepared statements does not work in all cases.

@@ -42,8 +42,6 @@ The table below lists parameters used in the :ref:`connection_specification`.
          :ref:`PyExasol Compatibility and Value Conversion
          <pyexasol_compatibility>`.
 
-
-
 .. _dialect_specific_params:
 
 Specific URL Query Parameters for SQLAlchemy-Exasol
@@ -94,16 +92,15 @@ dialect as needed.
        For more information about verifying the SSL certificate, please see
        :ref:`certificate_verification`.
 
-
 .. _pyexasol_compatibility:
 
 PyExasol Compatibility and Value Conversion
 --------------------------------------------
 
-SQLAlchemy-Exasol uses the WebSocket DBAPI provided by
-`PyExasol <https://exasol.github.io/pyexasol/master/user_guide/exploring_features/advanced_topics/dbapi.html>`__.
-PyExasol 3.0.0 changed the default WebSocket DBAPI conversion so that values are converted to
-Python types as early as possible, in accordance with PEP 249.
+SQLAlchemy-Exasol uses the WebSocket DBAPI provided by `PyExasol
+<pyexasol_dbapi_>`_.  PyExasol 3.0.0 changed the default WebSocket DBAPI
+conversion so that values are converted to Python types as early as possible,
+in accordance with PEP 249.
 
 The following table describes values exposed by SQLAlchemy-Exasol through the
 WebSocket DBAPI. The PyExasol version columns show the version-dependent
@@ -169,14 +166,15 @@ returns ``decimal.Decimal``.
 For release-specific conversion details and the complete list of changes, see the
 `PyExasol 3.0.0 release notes <https://github.com/exasol/pyexasol/releases/tag/3.0.0>`__.
 
-
 Custom fetch mapper
 ~~~~~~~~~~~~~~~~~~~
 
 Applications can provide their own PyExasol ``fetch_mapper`` through
 SQLAlchemy's ``connect_args``. The mapper receives ``(value, data_type)`` for
-each fetched value, as described in PyExasol's
-`DBAPI documentation <https://exasol.github.io/pyexasol/master/user_guide/exploring_features/advanced_topics/dbapi.html>`__.
-It replaces PyExasol's default mapper, so applications must handle the value
-types they need. See the :ref:`custom fetch mapper example
-<custom_fetch_mapper_example>`.
+each fetched value, as described in PyExasol's `DBAPI documentation
+<pyexasol_dbapi_>`_.  It replaces PyExasol's default mapper, so applications
+must handle the value types they need. See the :ref:`custom fetch mapper
+example <custom_fetch_mapper_example>`.
+
+.. _pyexasol_dbapi:
+   https://exasol.github.io/pyexasol/master/user_guide/features/advanced_topics/dbapi.html

@@ -6,23 +6,26 @@ from exasol.toolbox.config import BaseConfig
 from exasol.toolbox.nox.plugin import hookimpl
 from pydantic import computed_field
 
+DEFAULT_PORT = 8563
+CONTAINER_SUFFIX = "test"
+CONTAINER_NAME = f"db_container_{CONTAINER_SUFFIX}"
+
 
 class StartDB:
 
     @hookimpl
     def pre_integration_tests_hook(self, session, config, context):
-        port = context.get("port", 8563)
-        db_version = context.get("db_version", "2025.1.0")
+        db_version = getattr(context.known, "db_version", DEFAULT_DB_VERSION)
         session.run(
             "itde",
             "spawn-test-environment",
             "--create-certificates",
             "--environment-name",
-            "test",
+            CONTAINER_SUFFIX,
             "--database-port-forward",
-            f"{port}",
+            f"{DEFAULT_PORT}",
             "--bucketfs-port-forward",
-            "2580",
+            f"{config.bucketfs_port}",
             "--docker-db-image-version",
             db_version,
             "--db-mem-size",
@@ -35,12 +38,12 @@ class StopDB:
 
     @hookimpl
     def post_integration_tests_hook(self, session, config, context):
-        session.run("docker", "kill", "db_container_test", external=True)
+        session.run("docker", "kill", CONTAINER_NAME, external=True)
 
 
 class Config(BaseConfig):
-    environment_name: str = "test"
-    db_port: int = 8563
+    environment_name: str = CONTAINER_SUFFIX
+    db_port: int = DEFAULT_PORT
     bucketfs_port: int = 2580
     connectors: list[str] = ["websocket"]
     integration_group: list[str] = ["exasol", "regression", "sqla"]
@@ -63,3 +66,5 @@ PROJECT_CONFIG = Config(
     project_name="sqlalchemy_exasol",
     plugins_for_nox_sessions=(StartDB, StopDB),
 )
+
+DEFAULT_DB_VERSION = PROJECT_CONFIG.exasol_versions[-1]

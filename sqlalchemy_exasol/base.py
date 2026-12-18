@@ -908,6 +908,23 @@ def _warn_query_moved(method: str, constant: str) -> None:
 
 
 class EXADialect(default.DefaultDialect):
+
+    def _resolve_query(self, method: str, constant: str) -> str:
+        """
+        Return the query for reflection. If a subclass overrides the deprecated
+        ``method``, keep honouring the override and warn about it. Otherwise,
+        use the constant from ``sqlalchemy_exasol.queries`` directly.
+        """
+        if getattr(type(self), method) is not getattr(EXADialect, method):
+            warnings.warn(
+                f"Overriding EXADialect.{method} is deprecated and will stop "
+                f"working in the future. Use sqlalchemy_exasol.queries.{constant} "
+                "instead.",
+                SqlaExasolDeprecationWarning,
+                stacklevel=3,
+            )
+            return getattr(self, method)()
+        return getattr(queries, constant)
     name = "exasol"
     max_identifier_length = 128
     supports_native_boolean = True
@@ -1195,7 +1212,11 @@ class EXADialect(default.DefaultDialect):
         schema: str | None = None,
     ) -> dict[str, str | None]:
         result = connection.execute(
-            sql.text(queries.GET_COLUMN_COMMENTS),
+            sql.text(
+                self._resolve_query(
+                    "get_column_comments_sql_query_str", "GET_COLUMN_COMMENTS"
+                )
+            ),
             {
                 "schema": schema,
                 "table_name": table_name,
@@ -1222,7 +1243,11 @@ class EXADialect(default.DefaultDialect):
 
         result = (
             connection.execute(
-                sql.text(queries.GET_TABLE_COMMENT),
+                sql.text(
+                    self._resolve_query(
+                        "get_table_comments_sql_query_str", "GET_TABLE_COMMENT"
+                    )
+                ),
                 {
                     "schema": schema_name,
                     "table_name": table_name,
@@ -1285,7 +1310,9 @@ class EXADialect(default.DefaultDialect):
         schema: str | None = None,
         **kw: Any,
     ):
-        sql_statement = queries.GET_COLUMNS.format(
+        sql_statement = self._resolve_query(
+            "get_column_sql_query_str", "GET_COLUMNS"
+        ).format(
             schema=self._get_schema_replacement_string(schema_name=schema),
             table=":table",
         )

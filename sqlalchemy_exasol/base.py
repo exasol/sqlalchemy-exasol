@@ -93,6 +93,12 @@ from sqlalchemy.sql import compiler
 from sqlalchemy.sql.elements import quoted_name
 from sqlalchemy.sql.type_api import TypeEngine
 
+from sqlalchemy_exasol import queries
+from sqlalchemy_exasol.exceptions import NoSuchSchemaError
+from sqlalchemy_exasol.interfaces import (
+    ReflectedSchemaComment,
+    SchemaKey,
+)
 from sqlalchemy_exasol.types import (
     EXATimestring,
 )
@@ -1190,6 +1196,20 @@ class EXADialect(default.DefaultDialect):
 
         return normalized_schema, normalized_table
 
+    def _resolve_schema(
+        self,
+        connection: Connection,
+        schema: str | None = None,
+    ):
+        normalized_schema = self._get_schema_for_input_or_current(connection, schema)
+
+        if not self.has_schema(
+            connection=connection, schema_name=self.normalize_name(normalized_schema)
+        ):
+            raise NoSuchSchemaError(normalized_schema)
+
+        return normalized_schema
+
     def _get_column_comments(
         self,
         connection: Connection,
@@ -1236,6 +1256,48 @@ class EXADialect(default.DefaultDialect):
         if result is None:
             return ReflectedTableComment(text=None)
         return ReflectedTableComment(text=result.get("text"))
+
+    @reflection.cache
+    def get_schema_comment(
+        self,
+        connection: Connection,
+        schema: str | None = None,
+        **kw: Any,  # pylint: disable=unused-argument
+    ) -> ReflectedSchemaComment:
+        """
+        Return the comment of the given schema, or of the current schema if
+        none is given. Raises ``NoSuchSchemaError`` if the schema does not exist.
+        """
+        schema_name = self._resolve_schema(connection=connection, schema=schema)
+
+        result = (
+            connection.execute(
+                sql.text(queries.GET_SCHEMA_COMMENT),
+                {"schema": schema_name},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if result is None:
+            return ReflectedSchemaComment(text=None)
+        return ReflectedSchemaComment(text=result.get("text"))
+
+    @reflection.cache
+    def get_multi_schema_comment(
+        self,
+        connection: Connection,
+        **kw: Any,  # pylint: disable=unused-argument
+    ) -> dict[SchemaKey, ReflectedSchemaComment]:
+        """
+        Return the comments of all schemas, keyed by schema name.
+        """
+        result = connection.execute(sql.text(queries.GET_SCHEMA_COMMENTS))
+        return {
+            self.normalize_name(row._mapping["schema"]): ReflectedSchemaComment(
+                text=row._mapping["text"]
+            )
+            for row in result
+        }
 
     @reflection.cache
     def _get_columns(

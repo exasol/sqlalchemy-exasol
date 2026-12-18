@@ -345,12 +345,17 @@ class MetadataTest(fixtures.TablesTest):
             with pytest.raises(NoSuchSchemaError):
                 dialect.get_schema_comment(connection=c, schema="no_such_schema")
 
-    def test_get_schema_comment_uses_current_schema(self, engine_name):
+    def test_get_schema_comment_uses_schema_of_connection(self, engine_name):
+        if engine_name == ENGINE_NONE_DATABASE:
+            pytest.skip(
+                "The connection has no schema, only SYS, which is not reflectable"
+            )
+        expected = {
+            ENGINE_SCHEMA_DATABASE: {"text": "schema comment"},
+            ENGINE_SCHEMA_2_DATABASE: {"text": None},
+        }[engine_name]
         with self.engine_map[engine_name].begin() as c:
             dialect = inspect(c).dialect
-            expected = dialect.get_schema_comment(
-                connection=c, schema=dialect.default_schema_name
-            )
             assert dialect.get_schema_comment(connection=c) == expected
 
     def test_get_multi_schema_comment(self, engine_name):

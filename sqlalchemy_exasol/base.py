@@ -47,7 +47,7 @@ representation (all uppercase).
 
 import logging
 import re
-import textwrap
+import warnings
 from collections import (
     defaultdict,
     namedtuple,
@@ -102,6 +102,7 @@ from sqlalchemy_exasol.interfaces import (
 from sqlalchemy_exasol.types import (
     EXATimestring,
 )
+from sqlalchemy_exasol.warnings import SqlaExasolDeprecationWarning
 
 from .constraints import DistributeByConstraint
 
@@ -897,6 +898,15 @@ class EXAExecutionContext(default.DefaultExecutionContext):
         return AUTOCOMMIT_REGEXP.match(statement)
 
 
+def _warn_query_moved(method: str, constant: str) -> None:
+    warnings.warn(
+        f"EXADialect.{method} is deprecated and will be removed in the future. "
+        f"Use sqlalchemy_exasol.queries.{constant} instead.",
+        SqlaExasolDeprecationWarning,
+        stacklevel=3,
+    )
+
+
 class EXADialect(default.DefaultDialect):
     name = "exasol"
     max_identifier_length = 128
@@ -1132,50 +1142,18 @@ class EXADialect(default.DefaultDialect):
 
     @staticmethod
     def get_column_sql_query_str():
-        return (
-            "SELECT "
-            "column_name, "
-            "column_type, "
-            "column_maxsize, "
-            "column_num_prec, "
-            "column_num_scale, "
-            "column_is_nullable, "
-            "column_default, "
-            "column_identity, "
-            "column_is_distribution_key "
-            "FROM sys.exa_all_columns "
-            "WHERE "
-            "column_object_type IN ('TABLE', 'VIEW') AND "
-            "column_schema = {schema} AND "
-            "column_table = {table} "
-            "ORDER BY column_ordinal_position"
-        )
+        _warn_query_moved("get_column_sql_query_str", "GET_COLUMNS")
+        return queries.GET_COLUMNS
 
     @staticmethod
     def get_column_comments_sql_query_str() -> str:
-        return textwrap.dedent("""
-            SELECT
-              column_schema AS "schema",
-              column_table AS "table_name",
-              column_name AS "column_name",
-              column_comment AS "comment"
-            FROM EXA_ALL_COLUMNS
-            WHERE column_schema = :schema
-              AND column_table = :table_name
-            """)
+        _warn_query_moved("get_column_comments_sql_query_str", "GET_COLUMN_COMMENTS")
+        return queries.GET_COLUMN_COMMENTS
 
     @staticmethod
     def get_table_comments_sql_query_str() -> str:
-        return textwrap.dedent("""
-            SELECT
-              root_name AS "schema",
-              object_name AS "table_name",
-              object_comment AS "text"
-            FROM EXA_ALL_OBJECTS
-            WHERE object_type IN ('TABLE', 'VIEW')
-              AND root_name = :schema
-              AND object_name = :table_name
-            """)
+        _warn_query_moved("get_table_comments_sql_query_str", "GET_TABLE_COMMENT")
+        return queries.GET_TABLE_COMMENT
 
     def _resolve_schema_table(
         self,
@@ -1217,7 +1195,7 @@ class EXADialect(default.DefaultDialect):
         schema: str | None = None,
     ) -> dict[str, str | None]:
         result = connection.execute(
-            sql.text(self.get_column_comments_sql_query_str()),
+            sql.text(queries.GET_COLUMN_COMMENTS),
             {
                 "schema": schema,
                 "table_name": table_name,
@@ -1244,7 +1222,7 @@ class EXADialect(default.DefaultDialect):
 
         result = (
             connection.execute(
-                sql.text(self.get_table_comments_sql_query_str()),
+                sql.text(queries.GET_TABLE_COMMENT),
                 {
                     "schema": schema_name,
                     "table_name": table_name,
@@ -1307,7 +1285,7 @@ class EXADialect(default.DefaultDialect):
         schema: str | None = None,
         **kw: Any,
     ):
-        sql_statement = self.get_column_sql_query_str().format(
+        sql_statement = queries.GET_COLUMNS.format(
             schema=self._get_schema_replacement_string(schema_name=schema),
             table=":table",
         )

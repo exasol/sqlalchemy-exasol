@@ -925,6 +925,7 @@ class EXADialect(default.DefaultDialect):
             )
             return getattr(self, method)()
         return getattr(queries, constant)
+
     name = "exasol"
     max_identifier_length = 128
     supports_native_boolean = True

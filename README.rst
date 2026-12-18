@@ -7,11 +7,11 @@ SQLAlchemy Dialect for Exasol
      :alt: CI Status
 
 .. image:: https://img.shields.io/pypi/v/sqlalchemy_exasol
-     :target: https://pypi.org/project/sqlalchemy_exasol/
+     :target: https://pypi.org/project/sqlalchemy-exasol/
      :alt: PyPI Version
 
 .. image:: https://img.shields.io/pypi/pyversions/sqlalchemy-exasol
-    :target: https://pypi.org/project/sqlalchemy_exasol
+    :target: https://pypi.org/project/sqlalchemy-exasol
     :alt: PyPI - Python Version
 
 .. image:: https://img.shields.io/badge/exasol-7.1.9%20%7C%207.0.18-green
@@ -35,11 +35,11 @@ SQLAlchemy Dialect for Exasol
      :alt: License
 
 .. image:: https://img.shields.io/github/last-commit/exasol/sqlalchemy-exasol
-     :target: https://pypi.org/project/sqlalchemy_exasol/
+     :target: https://pypi.org/project/sqlalchemy-exasol/
      :alt: Last Commit
 
 .. image:: https://img.shields.io/pypi/dm/sqlalchemy-exasol
-    :target: https://pypi.org/project/sqlalchemy_exasol
+    :target: https://pypi.org/project/sqlalchemy-exasol
     :alt: PyPI - Downloads
 
 SQLAlchemy-Exasol supports a Websocket-based dialect for interacting with an Exasol database.

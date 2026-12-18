@@ -1,6 +1,6 @@
 [project]
 name = "sqlalchemy_exasol"
-version = "7.2.1"
+version = "7.3.0"
 description = "EXASOL dialect for SQLAlchemy"
 authors = [
     { name = "Exasol AG", email = "opensource@exasol.com" },

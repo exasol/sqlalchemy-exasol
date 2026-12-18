@@ -19,7 +19,10 @@ from sqlalchemy.testing import (
     fixtures,
 )
 
+from sqlalchemy_exasol.exceptions import NoSuchSchemaError
+
 TEST_GET_METADATA_FUNCTIONS_SCHEMA = "test_get_metadata_functions_schema"
+TEST_GET_METADATA_FUNCTIONS_SCHEMA_2 = "test_get_metadata_functions_schema_2"
 ENGINE_NONE_DATABASE = "ENGINE_NONE_DATABASE"
 ENGINE_SCHEMA_DATABASE = "ENGINE_SCHEMA_DATABASE"
 ENGINE_SCHEMA_2_DATABASE = "ENGINE_SCHEMA_2_DATABASE"
@@ -35,7 +38,7 @@ class MetadataTest(fixtures.TablesTest):
     @classmethod
     def define_tables(cls, metadata):
         cls.schema = TEST_GET_METADATA_FUNCTIONS_SCHEMA
-        cls.schema_2 = "test_get_metadata_functions_schema_2"
+        cls.schema_2 = TEST_GET_METADATA_FUNCTIONS_SCHEMA_2
         with config.db.begin() as c:
             try:
                 c.execute(DropSchema(cls.schema, cascade=True))
@@ -43,6 +46,7 @@ class MetadataTest(fixtures.TablesTest):
                 print(e)
                 pass
             c.execute(CreateSchema(cls.schema))
+            c.execute(sql.text(f"COMMENT ON SCHEMA {cls.schema} IS 'schema comment'"))
             c.execute(
                 sql.text(
                     "CREATE TABLE %s.t (pid1 int, pid2 int, name VARCHAR(20), age int, PRIMARY KEY (pid1,pid2))"
@@ -313,6 +317,62 @@ class MetadataTest(fixtures.TablesTest):
                 table_name="t_with_comments",
             )
             assert table_comment["text"] == "table comment"
+
+    @pytest.mark.parametrize(
+        "schema,expected",
+        [
+            pytest.param(
+                TEST_GET_METADATA_FUNCTIONS_SCHEMA,
+                {"text": "schema comment"},
+                id="with comment",
+            ),
+            pytest.param(
+                TEST_GET_METADATA_FUNCTIONS_SCHEMA_2,
+                {"text": None},
+                id="without comment",
+            ),
+        ],
+    )
+    def test_get_schema_comment(self, engine_name, schema, expected):
+        with self.engine_map[engine_name].begin() as c:
+            dialect = inspect(c).dialect
+            schema_comment = dialect.get_schema_comment(connection=c, schema=schema)
+        assert schema_comment == expected
+
+    def test_get_schema_comment_where_schema_does_not_exist(self, engine_name):
+        with self.engine_map[engine_name].begin() as c:
+            dialect = inspect(c).dialect
+            with pytest.raises(NoSuchSchemaError):
+                dialect.get_schema_comment(connection=c, schema="no_such_schema")
+
+    def test_get_schema_comment_uses_schema_of_connection(self, engine_name):
+        if engine_name == ENGINE_NONE_DATABASE:
+            pytest.skip(
+                "The connection has no schema, only SYS, which is not reflectable"
+            )
+        expected = {
+            ENGINE_SCHEMA_DATABASE: {"text": "schema comment"},
+            ENGINE_SCHEMA_2_DATABASE: {"text": None},
+        }[engine_name]
+        with self.engine_map[engine_name].begin() as c:
+            dialect = inspect(c).dialect
+            assert dialect.get_schema_comment(connection=c) == expected
+
+    def test_get_multi_schema_comment(self, engine_name):
+        with self.engine_map[engine_name].begin() as c:
+            dialect = inspect(c).dialect
+            comments = dialect.get_multi_schema_comment(connection=c)
+            test_schemas = {self.schema, self.schema_2}
+            # The database holds further schemas, such as SYS, so only the
+            # schemas created by this test are compared.
+            assert {
+                name: comment
+                for name, comment in comments.items()
+                if name in test_schemas
+            } == {
+                self.schema: {"text": "schema comment"},
+                self.schema_2: {"text": None},
+            }
 
     def test_get_columns_where_table_name_is_none(self, engine_name):
         with self.engine_map[engine_name].begin() as c:

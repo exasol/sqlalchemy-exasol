@@ -65,6 +65,7 @@ PROJECT_CONFIG = Config(
     root_path=Path(__file__).parent,
     project_name="sqlalchemy_exasol",
     plugins_for_nox_sessions=(StartDB, StopDB),
+    python_versions=("3.11", "3.12", "3.13", "3.14", "3.15"),
 )
 
 DEFAULT_DB_VERSION = PROJECT_CONFIG.exasol_versions[-1]
